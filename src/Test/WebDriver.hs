@@ -140,7 +140,7 @@ launchSessionInDriver wdc driver caps sessionName = do
 -- driver instance manually and pass it in. Does not manage process lifecycles.
 startSession' :: (WebDriverBase m, MonadLogger m) => Driver -> Capabilities -> String -> m Session
 startSession' driver caps sessionName = do
-  response <- doCommandBase driver Nothing methodPost "/session" $ single "capabilities" $ single "alwaysMatch" caps
+  response <- doCommandBase driver (Just sessionCreationResponseTimeout) methodPost "/session" $ single "capabilities" $ single "alwaysMatch" caps
 
   if | statusCode (responseStatus response) == 200 -> do
          case A.eitherDecode (responseBody response) of
@@ -205,6 +205,12 @@ closeSession' (Session { sessionId=(SessionId sessId), .. }) = do
   _response <- doCommandBase sessionDriver Nothing methodDelete ("/session/" <> sessId) Null
   -- TODO: throw an exception if this failed?
   return ()
+
+-- | The HTTP response timeout for session creation. No WebDriver timeout governs it, but drivers
+-- bound browser startup themselves (geckodriver waits 60s for the browser to connect), so this
+-- leaves room for the driver to answer with its own error.
+sessionCreationResponseTimeout :: ResponseTimeout
+sessionCreationResponseTimeout = responseTimeoutMicro (120 * 1000 * 1000)
 
 -- | Create a manual 'Driver' to use with 'startSession''/'closeSession''.
 mkManualDriver :: MonadIO m =>

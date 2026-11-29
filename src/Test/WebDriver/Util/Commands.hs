@@ -154,7 +154,7 @@ doCommand method url params = do
 -- governs it.
 --
 -- Each of the three session timeouts covers a disjoint set of commands, and everything else --
--- clicks, attribute reads, screenshots, session creation -- has no server-side bound at all. For
+-- clicks, attribute reads, screenshots -- has no server-side bound at all. For
 -- the bounded ones we want the server to hit its own timeout first and answer with a protocol
 -- error, so we allow the HTTP request 'responseTimeoutMargin' longer than the server has. For the
 -- rest we return 'Nothing' and leave the manager's default in place, since raising it would remove
