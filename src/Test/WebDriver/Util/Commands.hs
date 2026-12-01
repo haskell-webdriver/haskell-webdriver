@@ -151,22 +151,19 @@ doCommand method url params = do
 
 responseTimeoutForCommand :: AppliedTimeouts -> Method -> Text -> Maybe ResponseTimeout
 responseTimeoutForCommand (AppliedTimeouts {..}) method url
-  | isScript = fromMs appliedScriptMs
-  | isNavigation = fromMs appliedPageLoadMs
-  | isElementLookup = fromMs appliedImplicitMs
+  | "/execute/" `T.isInfixOf` url = fromMs appliedScriptMs
+  -- The navigation and element lookup paths are POST-only: 'getCurrentURL' is a GET to the same
+  -- path as 'navigateTo'.
+  | isPost && any (`T.isSuffixOf` url) ["/url", "/back", "/forward", "/refresh"] = fromMs appliedPageLoadMs
+  | isPost && any (`T.isSuffixOf` url) ["/element", "/elements"] = fromMs appliedImplicitMs
   | otherwise = Nothing
   where
-    isScript = "/execute/" `T.isInfixOf` url
-    -- POST-only: 'getCurrentURL' is a GET to the same path as 'navigateTo'.
-    isNavigation = isPost && any (`T.isSuffixOf` url) ["/url", "/back", "/forward", "/refresh"]
-    isElementLookup = isPost && any (`T.isSuffixOf` url) ["/element", "/elements"]
-
     isPost = method == methodPost
 
     fromMs = fmap $ \ms -> responseTimeoutMicro $ fromIntegral (ms * 1000) + responseTimeoutMargin
 
--- | Extra time to add to the governing WebDriver timeout to let an HTTP request run, 
--- in microseconds. This is meant to ensure that WebDriver timeouts always happen before 
+-- | Extra time to add to the governing WebDriver timeout to let an HTTP request run,
+-- in microseconds. This is meant to ensure that WebDriver timeouts always happen before
 -- http-client ones.
 responseTimeoutMargin :: Int
 responseTimeoutMargin = 30 * 1000 * 1000
