@@ -165,19 +165,19 @@ startSession' driver caps sessionName = do
            _ -> throwIO $ SessionCreationResponseHadNoSessionId response
      | otherwise -> throwIO SessionNameAlreadyExists
 
--- | Read a session's starting timeouts out of the capabilities returned by session creation.
-appliedTimeoutsFromCaps :: A.Value -> Maybe AppliedTimeouts
-appliedTimeoutsFromCaps (A.Object (aesonLookup "capabilities" -> Just (A.Object (aesonLookup "timeouts" -> Just (A.Object timeouts))))) =
-  Just $ AppliedTimeouts {
-    appliedScriptMs = ms "script"
-    , appliedPageLoadMs = ms "pageLoad"
-    , appliedImplicitMs = ms "implicit"
-    }
   where
-    ms k = case aesonLookup k timeouts of
-      Just (A.Number n) -> Just (round n)
-      _ -> Nothing
-appliedTimeoutsFromCaps _ = Nothing
+    appliedTimeoutsFromCaps :: A.Value -> Maybe AppliedTimeouts
+    appliedTimeoutsFromCaps (A.Object (aesonLookup "capabilities" -> Just (A.Object (aesonLookup "timeouts" -> Just (A.Object timeouts))))) =
+      Just $ AppliedTimeouts {
+        appliedScriptMs = ms "script"
+        , appliedPageLoadMs = ms "pageLoad"
+        , appliedImplicitMs = ms "implicit"
+        }
+      where
+        ms k = case aesonLookup k timeouts of
+          Just (A.Number n) -> Just (round n)
+          _ -> Nothing
+    appliedTimeoutsFromCaps _ = Nothing
 
 -- | Close the given WebDriver session. This sends the @DELETE
 -- \/session\/:sessionId@ command to the WebDriver API, and then shuts down the
@@ -204,9 +204,8 @@ closeSession' (Session { sessionId=(SessionId sessId), .. }) = do
   -- TODO: throw an exception if this failed?
   return ()
 
--- | The HTTP response timeout for session creation. No WebDriver timeout governs it, but drivers
--- bound browser startup themselves (geckodriver waits 60s for the browser to connect), so this
--- leaves room for the driver to answer with its own error.
+-- | The HTTP response timeout for session creation, which no WebDriver timeout governs. Leaves
+-- room for drivers that bound browser startup themselves (geckodriver waits 60s).
 sessionCreationResponseTimeout :: ResponseTimeout
 sessionCreationResponseTimeout = responseTimeoutMicro (120 * 1000 * 1000)
 
