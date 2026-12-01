@@ -169,14 +169,15 @@ startSession' driver caps sessionName = do
     appliedTimeoutsFromCaps :: A.Value -> Maybe AppliedTimeouts
     appliedTimeoutsFromCaps (A.Object (aesonLookup "capabilities" -> Just (A.Object (aesonLookup "timeouts" -> Just (A.Object timeouts))))) =
       Just $ AppliedTimeouts {
-        appliedScriptMs = ms "script"
-        , appliedPageLoadMs = ms "pageLoad"
-        , appliedImplicitMs = ms "implicit"
+        appliedScriptMs = ms "script" (appliedScriptMs defaultAppliedTimeouts)
+        , appliedPageLoadMs = ms "pageLoad" (appliedPageLoadMs defaultAppliedTimeouts)
+        , appliedImplicitMs = ms "implicit" (appliedImplicitMs defaultAppliedTimeouts)
         }
       where
-        ms k = case aesonLookup k timeouts of
+        -- A key the driver didn't report is still at its spec default, not unset.
+        ms k dflt = case aesonLookup k timeouts of
           Just (A.Number n) -> Just (round n)
-          _ -> Nothing
+          _ -> dflt
     appliedTimeoutsFromCaps _ = Nothing
 
 -- | Close the given WebDriver session. This sends the @DELETE

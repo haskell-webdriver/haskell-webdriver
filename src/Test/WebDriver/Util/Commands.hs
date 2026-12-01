@@ -35,7 +35,7 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Text.Encoding as TE
 import GHC.Stack
-import Network.HTTP.Client (Response(..), ResponseTimeout, responseTimeoutMicro)
+import Network.HTTP.Client (Response(..), ResponseTimeout, responseTimeoutMicro, responseTimeoutNone)
 import Network.HTTP.Types.Header
 import Network.HTTP.Types.Status (Status(..))
 import qualified Network.HTTP.Types.URI as HTTP
@@ -151,16 +151,19 @@ doCommand method url params = do
 
 responseTimeoutForCommand :: AppliedTimeouts -> Method -> Text -> Maybe ResponseTimeout
 responseTimeoutForCommand (AppliedTimeouts {..}) method url
-  | "/execute/" `T.isInfixOf` url = fromMs appliedScriptMs
+  | "/execute/" `T.isInfixOf` url = Just $ fromMs appliedScriptMs
   -- The navigation and element lookup paths are POST-only: 'getCurrentURL' is a GET to the same
   -- path as 'navigateTo'.
-  | isPost && any (`T.isSuffixOf` url) ["/url", "/back", "/forward", "/refresh"] = fromMs appliedPageLoadMs
-  | isPost && any (`T.isSuffixOf` url) ["/element", "/elements"] = fromMs appliedImplicitMs
+  | isPost && any (`T.isSuffixOf` url) ["/url", "/back", "/forward", "/refresh"] = Just $ fromMs appliedPageLoadMs
+  | isPost && any (`T.isSuffixOf` url) ["/element", "/elements"] = Just $ fromMs appliedImplicitMs
   | otherwise = Nothing
   where
     isPost = method == methodPost
 
-    fromMs = fmap $ \ms -> responseTimeoutMicro $ fromIntegral (ms * 1000) + responseTimeoutMargin
+    -- An unset WebDriver timeout means the server won't stop the command, so neither should we.
+    -- Letting the manager's default apply here would be the mismatch this function exists to fix.
+    fromMs = maybe responseTimeoutNone $ \ms ->
+      responseTimeoutMicro $ fromIntegral (ms * 1000) + responseTimeoutMargin
 
 -- | Extra time to add to the governing WebDriver timeout to let an HTTP request run,
 -- in microseconds. This is meant to ensure that WebDriver timeouts always happen before

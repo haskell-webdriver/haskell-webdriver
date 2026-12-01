@@ -157,7 +157,8 @@ data Session = Session {
 instance Show Session where
   show (Session {sessionDriver=(Driver {..}), ..}) = [i|Session<[#{sessionId}] at #{_driverHostname}:#{_driverPort}#{_driverBasePath}>|]
 
--- | Timeouts measured in milliseconds
+-- | Timeouts measured in milliseconds. 'Nothing' means unset, so the server won't bound the
+-- commands that timeout governs.
 data AppliedTimeouts = AppliedTimeouts {
   appliedScriptMs :: Maybe Integer
   , appliedPageLoadMs :: Maybe Integer
