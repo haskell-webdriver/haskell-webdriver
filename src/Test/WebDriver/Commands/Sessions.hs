@@ -56,7 +56,15 @@ emptyTimeouts = Timeouts Nothing Nothing Nothing
 
 -- | Get all the 'Timeouts' simultaneously.
 getTimeouts :: (HasCallStack, WebDriver wd) => wd Timeouts
-getTimeouts = doSessCommand methodGet "/timeouts" Null
+getTimeouts = do
+  timeouts@(Timeouts {..}) <- doSessCommand methodGet "/timeouts" Null
+  -- Resync, since the setters below are not the only way the server's timeouts can change.
+  recordAppliedTimeouts $ \applied -> applied {
+    appliedScriptMs = timeoutsScript <|> appliedScriptMs applied
+    , appliedPageLoadMs = timeoutsPageLoad <|> appliedPageLoadMs applied
+    , appliedImplicitMs = timeoutsImplicit <|> appliedImplicitMs applied
+    }
+  return timeouts
 
 -- | Set all the 'Timeouts' simultaneously.
 setTimeouts :: (HasCallStack, WebDriver wd) => Timeouts -> wd ()
