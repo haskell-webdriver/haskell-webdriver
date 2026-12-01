@@ -151,23 +151,21 @@ data Session = Session {
   , sessionWebSocketUrl :: Maybe String
   -- | Used to generate IDs for BiDi.
   , sessionIdCounter :: TVar Int
-  -- | The session timeouts most recently applied to the server.
+  -- | The timeouts most recently applied to the server.
   , sessionTimeouts :: TVar AppliedTimeouts
   }
 
 instance Show Session where
   show (Session {sessionDriver=(Driver {..}), ..}) = [i|Session<[#{sessionId}] at #{_driverHostname}:#{_driverPort}#{_driverBasePath}>|]
 
--- | The session-level timeouts we have applied to the server, in milliseconds. Used to derive
--- each request's HTTP response timeout.
+-- | Timeouts measured in milliseconds
 data AppliedTimeouts = AppliedTimeouts {
   appliedScriptMs :: Maybe Integer
   , appliedPageLoadMs :: Maybe Integer
   , appliedImplicitMs :: Maybe Integer
   } deriving (Show, Eq)
 
--- | The timeouts a session has before anyone changes them, from the WebDriver spec's table of
--- session defaults.
+-- | From the WebDriver spec's table of session defaults.
 defaultAppliedTimeouts :: AppliedTimeouts
 defaultAppliedTimeouts = AppliedTimeouts {
   appliedScriptMs = Just 30000
