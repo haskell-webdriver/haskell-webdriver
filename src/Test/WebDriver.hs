@@ -152,8 +152,6 @@ startSession' driver caps sessionName = do
                    _ -> Nothing
 
              idCounterVar <- newTVarIO 1
-             -- Prefer what the server reports, since capabilities can set these at creation time;
-             -- fall back to the spec's session defaults, which are in force either way.
              timeoutsVar <- newTVarIO $ fromMaybe defaultAppliedTimeouts (appliedTimeoutsFromCaps value)
 
              return $ Session {
