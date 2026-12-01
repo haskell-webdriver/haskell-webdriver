@@ -198,7 +198,8 @@ class (MonadUnliftIO m) => WebDriverBase m where
     HasCallStack, ToJSON a
     )
     => Driver
-    -- | HTTP response timeout for this request. 'Nothing' keeps the manager's default.
+    -- | HTTP response timeout for this request. 'Nothing' keeps the http-client 
+    -- manager's default.
     -> Maybe ResponseTimeout
     -- | HTTP request method
     -> Method
