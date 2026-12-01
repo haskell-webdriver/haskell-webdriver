@@ -174,7 +174,7 @@ startSession' driver caps sessionName = do
         , appliedImplicitMs = ms "implicit" (appliedImplicitMs defaultAppliedTimeouts)
         }
       where
-        -- A key the driver didn't report is still at its spec default, not unset.
+        -- A key the driver didn't report is at its spec default, not unset.
         ms k dflt = case aesonLookup k timeouts of
           Just (A.Number n) -> Just (round n)
           _ -> dflt
@@ -205,8 +205,8 @@ closeSession' (Session { sessionId=(SessionId sessId), .. }) = do
   -- TODO: throw an exception if this failed?
   return ()
 
--- | The HTTP response timeout for session creation, which no WebDriver timeout governs. Leaves
--- room for drivers that bound browser startup themselves (geckodriver waits 60s).
+-- | Response timeout for session creation, which no WebDriver timeout governs.
+-- Drivers bound browser startup themselves (geckodriver waits 60s).
 sessionCreationResponseTimeout :: ResponseTimeout
 sessionCreationResponseTimeout = responseTimeoutMicro (120 * 1000 * 1000)
 
