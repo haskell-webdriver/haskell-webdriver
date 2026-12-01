@@ -81,14 +81,13 @@ setPageLoadTimeout x = do
   () <- doSessCommand methodPost "/timeouts" (A.object [("pageLoad", A.Number $ fromIntegral x)])
   recordAppliedTimeouts $ \applied -> applied { appliedPageLoadMs = Just x }
 
--- | Remember what we last told the server, for 'Test.WebDriver.Util.Commands.doCommand'.
-recordAppliedTimeouts :: (WebDriver wd) => (AppliedTimeouts -> AppliedTimeouts) -> wd ()
-recordAppliedTimeouts f = do
-  Session {sessionTimeouts} <- getSession
-  atomically $ modifyTVar' sessionTimeouts f
-
 -- | Set the "implicit" value of the 'Timeouts'.
 setImplicitWait :: (HasCallStack, WebDriver wd) => Integer -> wd ()
 setImplicitWait x = do
   () <- doSessCommand methodPost "/timeouts" (A.object [("implicit", A.Number $ fromIntegral x)])
   recordAppliedTimeouts $ \applied -> applied { appliedImplicitMs = Just x }
+
+recordAppliedTimeouts :: (WebDriver wd) => (AppliedTimeouts -> AppliedTimeouts) -> wd ()
+recordAppliedTimeouts f = do
+  Session {sessionTimeouts} <- getSession
+  atomically $ modifyTVar' sessionTimeouts f
