@@ -111,8 +111,8 @@ instance (HasSession context, MonadIO m) => SessionState (ExampleT context m) wh
   --   writeIORef sessVar sess
 
 instance (MonadUnliftIO m, MonadCatch m) => WebDriverBase (ExampleT context m) where
-  doCommandBase driver method path args = do
-    let req = mkDriverRequest driver method path args
+  doCommandBase driver maybeResponseTimeout method path args = do
+    let req = applyResponseTimeout maybeResponseTimeout $ mkDriverRequest driver method path args
     -- debug [i|--> Full request: #{req} (#{showRequestBody (HC.requestBody req)})|]
     debug [i|--> #{HC.method req} #{HC.path req}#{HC.queryString req} (#{showRequestBody (HC.requestBody req)})|]
     response <- tryAny (liftIO $ HC.httpLbs req (_driverManager driver)) >>= either throwIO return
@@ -121,6 +121,9 @@ instance (MonadUnliftIO m, MonadCatch m) => WebDriverBase (ExampleT context m) w
     return response
 
     where
+      applyResponseTimeout Nothing r = r
+      applyResponseTimeout (Just t) r = r { HC.responseTimeout = t }
+
       showRequestBody :: HC.RequestBody -> ByteString
       showRequestBody (HC.RequestBodyLBS bytes) = BL.toStrict bytes
       showRequestBody (HC.RequestBodyBS bytes) = bytes
