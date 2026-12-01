@@ -17,6 +17,8 @@ module Test.WebDriver.Types (
   -- ** WebDriver sessions
   , SessionId(..)
   , Session(..)
+  , AppliedTimeouts(..)
+  , defaultAppliedTimeouts
 
   -- * Exceptions
   , SessionException(..)
@@ -32,6 +34,9 @@ module Test.WebDriver.Types (
   , methodDelete
   , methodGet
   , methodPost
+  , ResponseTimeout
+  , responseTimeoutMicro
+  , responseTimeoutNone
   ) where
 
 import Control.Monad.IO.Unlift
@@ -149,10 +154,26 @@ data Session = Session {
   , sessionWebSocketUrl :: Maybe String
   -- | Used to generate IDs for BiDi.
   , sessionIdCounter :: TVar Int
+  -- | The timeouts most recently applied to the server.
+  , sessionTimeouts :: TVar AppliedTimeouts
   }
 instance Show Session where
   show (Session {sessionDriver=(Driver {..}), ..}) = [i|Session<[#{sessionId}] at #{_driverHostname}:#{_driverPort}#{_driverBasePath}>|]
 
+-- | Timeouts measured in milliseconds. 'Nothing' means unset.
+data AppliedTimeouts = AppliedTimeouts {
+  appliedScriptMs :: Maybe Integer
+  , appliedPageLoadMs :: Maybe Integer
+  , appliedImplicitMs :: Maybe Integer
+  } deriving (Show, Eq)
+
+-- | From the WebDriver spec's table of session defaults.
+defaultAppliedTimeouts :: AppliedTimeouts
+defaultAppliedTimeouts = AppliedTimeouts {
+  appliedScriptMs = Just 30000
+  , appliedPageLoadMs = Just 300000
+  , appliedImplicitMs = Just 0
+  }
 -- class HasLens ctx a where
 --   getLens :: Lens' ctx a
 
@@ -180,6 +201,9 @@ class (MonadUnliftIO m) => WebDriverBase m where
     HasCallStack, ToJSON a
     )
     => Driver
+    -- | HTTP response timeout for this request. 'Nothing' keeps the http-client 
+    -- manager's default.
+    -> Maybe ResponseTimeout
     -- | HTTP request method
     -> Method
     -- | URL of request

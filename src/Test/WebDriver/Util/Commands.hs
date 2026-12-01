@@ -46,6 +46,7 @@ import Test.WebDriver.JSON
 import Test.WebDriver.Types
 import Test.WebDriver.Util.Aeson
 import UnliftIO.Exception
+import UnliftIO.STM
 
 
 data SuccessResponse a = SuccessResponse {
@@ -142,7 +143,28 @@ doCommand :: (
   -- | The JSON result of the HTTP request.
   -> m b
 doCommand method url params = do
-  Session {sessionDriver} <- getSession
-  doCommandBase sessionDriver method url params
+  Session {sessionDriver, sessionTimeouts} <- getSession
+  timeouts <- readTVarIO sessionTimeouts
+  doCommandBase sessionDriver (responseTimeoutForCommand timeouts method url) method url params
     >>= getJSONResult
     >>= either throwIO return
+
+responseTimeoutForCommand :: AppliedTimeouts -> Method -> Text -> Maybe ResponseTimeout
+responseTimeoutForCommand (AppliedTimeouts {..}) method url
+  | "/execute/" `T.isInfixOf` url = Just $ fromMs appliedScriptMs
+  -- POST-only: 'getCurrentURL' is a GET to the same path as 'navigateTo'.
+  | isPost && any (`T.isSuffixOf` url) ["/url", "/back", "/forward", "/refresh"] = Just $ fromMs appliedPageLoadMs
+  | isPost && any (`T.isSuffixOf` url) ["/element", "/elements"] = Just $ fromMs appliedImplicitMs
+  | otherwise = Nothing
+  where
+    isPost = method == methodPost
+
+    -- Unset means the server won't stop the command, so neither should we.
+    fromMs = maybe responseTimeoutNone $ \ms ->
+      responseTimeoutMicro $ fromIntegral (ms * 1000) + responseTimeoutMargin
+
+-- | Extra time to add to the governing WebDriver timeout to let an HTTP request run,
+-- in microseconds. This is meant to ensure that WebDriver timeouts always happen before
+-- http-client ones.
+responseTimeoutMargin :: Int
+responseTimeoutMargin = 30 * 1000 * 1000
