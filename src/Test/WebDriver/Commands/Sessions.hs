@@ -58,7 +58,7 @@ emptyTimeouts = Timeouts Nothing Nothing Nothing
 getTimeouts :: (HasCallStack, WebDriver wd) => wd Timeouts
 getTimeouts = do
   timeouts@(Timeouts {..}) <- doSessCommand methodGet "/timeouts" Null
-  -- Resync, since the setters below are not the only way the server's timeouts can change.
+  -- Resync in case the timeouts somehow changed out-of-band
   recordAppliedTimeouts $ \applied -> applied {
     appliedScriptMs = timeoutsScript <|> appliedScriptMs applied
     , appliedPageLoadMs = timeoutsPageLoad <|> appliedPageLoadMs applied
