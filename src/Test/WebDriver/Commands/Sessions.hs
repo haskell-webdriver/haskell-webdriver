@@ -82,8 +82,7 @@ setPageLoadTimeout x = do
   () <- doSessCommand methodPost "/timeouts" (A.object [("pageLoad", A.Number $ fromIntegral x)])
   recordAppliedTimeouts $ \applied -> applied { appliedPageLoadMs = Just x }
 
--- | Remember what we last told the server, so that 'Test.WebDriver.Util.Commands.doCommand' can
--- keep each request's HTTP response timeout above the WebDriver timeout governing it.
+-- | Remember what we last told the server, for 'Test.WebDriver.Util.Commands.doCommand'.
 recordAppliedTimeouts :: (WebDriver wd) => (AppliedTimeouts -> AppliedTimeouts) -> wd ()
 recordAppliedTimeouts f = do
   Session {sessionTimeouts} <- getSession

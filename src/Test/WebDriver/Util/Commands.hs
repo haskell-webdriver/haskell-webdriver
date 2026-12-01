@@ -150,15 +150,8 @@ doCommand method url params = do
     >>= getJSONResult
     >>= either throwIO return
 
--- | The HTTP response timeout to use for a command, derived from the WebDriver timeout that
--- governs it.
---
--- Each of the three session timeouts covers a disjoint set of commands, and everything else --
--- clicks, attribute reads, screenshots -- has no server-side bound at all. For
--- the bounded ones we want the server to hit its own timeout first and answer with a protocol
--- error, so we allow the HTTP request 'responseTimeoutMargin' longer than the server has. For the
--- rest we return 'Nothing' and leave the manager's default in place, since raising it would remove
--- the only limit those commands have.
+-- | The HTTP response timeout for a command, derived from the WebDriver timeout governing it.
+-- Commands with no server-side bound keep the manager's default.
 responseTimeoutForCommand :: AppliedTimeouts -> Method -> Text -> Maybe ResponseTimeout
 responseTimeoutForCommand (AppliedTimeouts {..}) method url
   | isScript = fromMs appliedScriptMs
@@ -167,9 +160,7 @@ responseTimeoutForCommand (AppliedTimeouts {..}) method url
   | otherwise = Nothing
   where
     isScript = "/execute/" `T.isInfixOf` url
-    -- Both groups are POST-only, and the method matters: 'getCurrentURL' is a GET to the same
-    -- path as 'navigateTo' and is not governed by the page load timeout, so matching on the path
-    -- alone would hand a cheap read the navigation bound.
+    -- POST-only: 'getCurrentURL' is a GET to the same path as 'navigateTo'.
     isNavigation = isPost && any (`T.isSuffixOf` url) ["/url", "/back", "/forward", "/refresh"]
     isElementLookup = isPost && any (`T.isSuffixOf` url) ["/element", "/elements"]
 
@@ -178,7 +169,6 @@ responseTimeoutForCommand (AppliedTimeouts {..}) method url
     fromMs = fmap $ \ms -> responseTimeoutMicro $ fromIntegral (ms * 1000) + responseTimeoutMargin
 
 -- | How much longer than the governing WebDriver timeout to let an HTTP request run, in
--- microseconds. Absolute rather than proportional, so a long 'timeoutsPageLoad' doesn't turn into
--- a much longer HTTP wait.
+-- microseconds. Absolute, so a long 'timeoutsPageLoad' doesn't become a much longer HTTP wait.
 responseTimeoutMargin :: Int
 responseTimeoutMargin = 30 * 1000 * 1000
