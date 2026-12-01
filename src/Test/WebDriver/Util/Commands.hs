@@ -146,7 +146,7 @@ doCommand :: (
 doCommand method url params = do
   Session {sessionDriver, sessionTimeouts} <- getSession
   timeouts <- readTVarIO sessionTimeouts
-  doCommandBase sessionDriver (responseTimeoutForCommand timeouts url) method url params
+  doCommandBase sessionDriver (responseTimeoutForCommand timeouts method url) method url params
     >>= getJSONResult
     >>= either throwIO return
 
@@ -159,16 +159,21 @@ doCommand method url params = do
 -- error, so we allow the HTTP request 'responseTimeoutMargin' longer than the server has. For the
 -- rest we return 'Nothing' and leave the manager's default in place, since raising it would remove
 -- the only limit those commands have.
-responseTimeoutForCommand :: AppliedTimeouts -> Text -> Maybe ResponseTimeout
-responseTimeoutForCommand (AppliedTimeouts {..}) url
+responseTimeoutForCommand :: AppliedTimeouts -> Method -> Text -> Maybe ResponseTimeout
+responseTimeoutForCommand (AppliedTimeouts {..}) method url
   | isScript = fromMs appliedScriptMs
   | isNavigation = fromMs appliedPageLoadMs
   | isElementLookup = fromMs appliedImplicitMs
   | otherwise = Nothing
   where
     isScript = "/execute/" `T.isInfixOf` url
-    isNavigation = any (`T.isSuffixOf` url) ["/url", "/back", "/forward", "/refresh"]
-    isElementLookup = any (`T.isSuffixOf` url) ["/element", "/elements"]
+    -- Both groups are POST-only, and the method matters: 'getCurrentURL' is a GET to the same
+    -- path as 'navigateTo' and is not governed by the page load timeout, so matching on the path
+    -- alone would hand a cheap read the navigation bound.
+    isNavigation = isPost && any (`T.isSuffixOf` url) ["/url", "/back", "/forward", "/refresh"]
+    isElementLookup = isPost && any (`T.isSuffixOf` url) ["/element", "/elements"]
+
+    isPost = method == methodPost
 
     fromMs = fmap $ \ms -> responseTimeoutMicro $ fromIntegral (ms * 1000) + responseTimeoutMargin
 
