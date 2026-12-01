@@ -6,6 +6,7 @@ module TestLib.Contexts.FirefoxProfile (
   introduceFirefoxProfile
   ) where
 
+import Control.Monad.Catch (MonadMask)
 import Control.Monad.IO.Class
 import Control.Monad.IO.Unlift
 import Data.String.Interpolate
@@ -19,7 +20,7 @@ import TestLib.Types
 
 
 introduceFirefoxProfile :: (
-  HasBaseContext context, HasNixContext context, MonadUnliftIO m
+  HasBaseContext context, HasNixContext context, MonadUnliftIO m, MonadMask m
   )
   => SpecFree (LabelValue "firefoxProfile" FirefoxProfileContext :> context) m ()
   -> SpecFree context m ()
