@@ -149,8 +149,6 @@ doCommand method url params = do
     >>= getJSONResult
     >>= either throwIO return
 
--- | The HTTP response timeout for a command, derived from the WebDriver timeout governing it.
--- Commands with no server-side bound keep the manager's default.
 responseTimeoutForCommand :: AppliedTimeouts -> Method -> Text -> Maybe ResponseTimeout
 responseTimeoutForCommand (AppliedTimeouts {..}) method url
   | isScript = fromMs appliedScriptMs
@@ -167,7 +165,8 @@ responseTimeoutForCommand (AppliedTimeouts {..}) method url
 
     fromMs = fmap $ \ms -> responseTimeoutMicro $ fromIntegral (ms * 1000) + responseTimeoutMargin
 
--- | How much longer than the governing WebDriver timeout to let an HTTP request run, in
--- microseconds. Absolute, so a long 'timeoutsPageLoad' doesn't become a much longer HTTP wait.
+-- | Extra time to add to the governing WebDriver timeout to let an HTTP request run, 
+-- in microseconds. This is meant to ensure that WebDriver timeouts always happen before 
+-- http-client ones.
 responseTimeoutMargin :: Int
 responseTimeoutMargin = 30 * 1000 * 1000
