@@ -34,6 +34,9 @@ module Test.WebDriver.Types (
   , methodDelete
   , methodGet
   , methodPost
+  , ResponseTimeout
+  , responseTimeoutMicro
+  , responseTimeoutNone
   ) where
 
 import Control.Monad.IO.Unlift

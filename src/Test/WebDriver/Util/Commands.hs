@@ -35,7 +35,7 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Text.Encoding as TE
 import GHC.Stack
-import Network.HTTP.Client (Response(..), ResponseTimeout, responseTimeoutMicro, responseTimeoutNone)
+import Network.HTTP.Client (Response(..))
 import Network.HTTP.Types.Header
 import Network.HTTP.Types.Status (Status(..))
 import qualified Network.HTTP.Types.URI as HTTP
