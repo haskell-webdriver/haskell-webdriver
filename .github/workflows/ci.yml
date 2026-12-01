@@ -54,6 +54,14 @@ jobs:
         # https://gitlab.haskell.org/ghc/ghc/-/issues/20592#note_391266
         echo "C_INCLUDE_PATH=`xcrun --show-sdk-path`/usr/include/ffi" >> "$GITHUB_ENV"
 
+    # The hsc2hs wrapper in the 9.2 and 9.4 bindists passes -fuse-ld=gold, and Ubuntu 26.04's
+    # binutils no longer ships gold. https://github.com/haskell-actions/setup/issues/155
+    - name: Install gold (Linux, GHC < 9.6)
+      if: runner.os == 'Linux' && (startsWith(matrix.ghc, '9.2.') || startsWith(matrix.ghc, '9.4.'))
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y binutils-gold
+
     - uses: haskell-actions/setup@v2
       id: setup-haskell-cabal
       name: Setup Haskell
@@ -64,7 +72,10 @@ jobs:
     - name: Freeze
       run: |
         cabal update
-        cabal configure --enable-tests
+        # text 2.1.5 added Data.Text.Lazy.fromString, which makes LT.fromString ambiguous in
+        # string-interpolate 1.0.0.0 (https://gitlab.com/williamyaoh/string-interpolate/issues).
+        # Only GHC 9.2 picks it up, since every later GHC ships a text the solver prefers.
+        cabal configure --enable-tests --constraint 'text < 2.1.5'
         cabal freeze
 
     - uses: nix-community/cache-nix-action@v7
@@ -137,6 +148,14 @@ jobs:
       with:
         # release-24.05
         nix_path: nixpkgs=https://github.com/NixOS/nixpkgs/archive/74435c9234c751e6786c5f3fd34ff6b0f0c13bd1.tar.gz
+
+    # The hsc2hs wrapper in the 9.2 and 9.4 bindists passes -fuse-ld=gold, and Ubuntu 26.04's
+    # binutils no longer ships gold. https://github.com/haskell-actions/setup/issues/155
+    - name: Install gold (GHC < 9.6)
+      if: startsWith(matrix.ghc, '9.2.') || startsWith(matrix.ghc, '9.4.')
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y binutils-gold
 
     - uses: haskell-actions/setup@v2
       name: Setup Haskell Stack
