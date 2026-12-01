@@ -154,7 +154,6 @@ data Session = Session {
   -- | The timeouts most recently applied to the server.
   , sessionTimeouts :: TVar AppliedTimeouts
   }
-
 instance Show Session where
   show (Session {sessionDriver=(Driver {..}), ..}) = [i|Session<[#{sessionId}] at #{_driverHostname}:#{_driverPort}#{_driverBasePath}>|]
 
