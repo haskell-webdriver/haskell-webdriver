@@ -1,6 +1,7 @@
 # Change Log
 
 ## Unreleased
+* Allow aeson 2.3
 * Fix Firefox profile handling for Firefox <60 and also files with unusual comments, single quotes, etc. + fix preference overriding + add `parseFirefoxPrefs` (#181)
 * Reduce BiDi log noise
 * Gracefully stop driver processes by signalling their whole process group (escalating sigINT -> sigTERM and waiting for exit), so the driver's browser child isn't left orphaned.

@@ -103,7 +103,7 @@ library
       ScopedTypeVariables
   ghc-options: -Wall -Wredundant-constraints -Wunused-packages
   build-depends:
-      aeson >=1.4.1.0 && <2.3
+      aeson >=1.4.1.0 && <2.4
     , attoparsec >=0.10
     , attoparsec-aeson >=2.1.0.0 && <2.3
     , base ==4.*
