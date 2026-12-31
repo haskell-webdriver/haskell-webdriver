@@ -46,6 +46,7 @@ import Test.WebDriver.JSON
 import Test.WebDriver.Types
 import Test.WebDriver.Util.Aeson
 import UnliftIO.Exception
+import UnliftIO.STM
 
 
 data SuccessResponse a = SuccessResponse {
@@ -142,7 +143,39 @@ doCommand :: (
   -- | The JSON result of the HTTP request.
   -> m b
 doCommand method url params = do
-  Session {sessionDriver} <- getSession
-  doCommandBase sessionDriver method url params
+  Session {sessionDriver, sessionTimeouts} <- getSession
+  timeouts <- readTVarIO sessionTimeouts
+  doCommandBase sessionDriver (responseTimeoutForCommand timeouts method url) method url params
     >>= getJSONResult
     >>= either throwIO return
+
+responseTimeoutForCommand :: AppliedTimeouts -> Method -> Text -> Maybe ResponseTimeout
+responseTimeoutForCommand (AppliedTimeouts {..}) method url
+  | "/execute/" `T.isInfixOf` url = Just $ fromMs appliedScriptMs
+  -- POST-only: 'getCurrentURL' is a GET to the same path as 'navigateTo'.
+  -- An element click waits for any navigation it starts.
+  | isPost && any (`T.isSuffixOf` url) ["/url", "/back", "/forward", "/refresh", "/click"] = Just $ fromMs appliedPageLoadMs
+  | isPost && any (`T.isSuffixOf` url) ["/element", "/elements"] = Just $ fromMs appliedImplicitMs
+  | otherwise = Nothing
+  where
+    isPost = method == methodPost
+
+    -- Unset means the server won't stop the command, so neither should we.
+    fromMs Nothing = responseTimeoutNone
+    fromMs (Just ms)
+      | micros > maxResponseTimeoutMicros = responseTimeoutNone
+      | otherwise = responseTimeoutMicro (fromInteger micros)
+      where micros = ms * 1000 + toInteger responseTimeoutMargin
+
+-- | Extra time to add to the governing WebDriver timeout to let an HTTP request run,
+-- in microseconds. This is meant to ensure that WebDriver timeouts always happen before
+-- http-client ones.
+responseTimeoutMargin :: Int
+responseTimeoutMargin = 30 * 1000 * 1000
+
+-- | Longest HTTP response timeout we'll set, in microseconds (24 hours, or less
+-- if 'Int' can't hold that). Anything longer gets no HTTP timeout at all,
+-- because a huge value can overflow when the timer converts it to nanoseconds
+-- and then fire immediately.
+maxResponseTimeoutMicros :: Integer
+maxResponseTimeoutMicros = min (toInteger (maxBound :: Int)) (24 * 60 * 60 * 1000 * 1000)
