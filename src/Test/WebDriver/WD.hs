@@ -57,9 +57,9 @@ newtype WD a = WD (ReaderT Session (LoggingT IO) a)
 
 doCommandBaseWithLogging :: (
   MonadLogger m, MonadUnliftIO m, A.ToJSON p
-  ) => Driver -> Method -> T.Text -> p -> m (HC.Response BL.ByteString)
-doCommandBaseWithLogging driver method path args = do
-  let req = mkDriverRequest driver method path args
+  ) => Driver -> Maybe HC.ResponseTimeout -> Method -> T.Text -> p -> m (HC.Response BL.ByteString)
+doCommandBaseWithLogging driver maybeResponseTimeout method path args = do
+  let req = mkDriverRequest driver maybeResponseTimeout method path args
   logDebugN [i|--> #{HC.method req} #{HC.path req}#{HC.queryString req} (#{showRequestBody (HC.requestBody req)})|]
   response <- tryAny (liftIO $ HC.httpLbs req (_driverManager driver)) >>= either throwIO return
   let (N.Status code _) = HC.responseStatus response

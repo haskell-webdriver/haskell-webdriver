@@ -157,7 +157,7 @@ launchDriver' driverConfig = do
 
       -- Wait for a successful call to /status
       recoverAll policy $ \retryStatus -> do
-        let req = mkDriverRequest driver methodGet "/status" Null
+        let req = mkDriverRequest driver Nothing methodGet "/status" Null
         resp <- liftIO $ httpLbs req manager
         let code = statusCode (responseStatus resp)
         if | code >= 200 && code < 300 -> return ()
@@ -251,9 +251,11 @@ data DriverException =
 
 instance Exception DriverException
 
-mkDriverRequest :: (ToJSON a) => Driver -> Method -> T.Text -> a -> Request
-mkDriverRequest (Driver {..}) meth wdPath args =
-  defaultRequest {
+-- | Build a request to the driver. A 'Nothing' response timeout keeps the
+-- http-client manager's default.
+mkDriverRequest :: (ToJSON a) => Driver -> Maybe ResponseTimeout -> Method -> T.Text -> a -> Request
+mkDriverRequest (Driver {..}) maybeResponseTimeout meth wdPath args =
+  maybe id (\t r -> r { responseTimeout = t }) maybeResponseTimeout $ defaultRequest {
     host = BS.pack _driverHostname
     , port = _driverPort
     , path = BS.pack _driverBasePath `BS.append`  TE.encodeUtf8 wdPath
